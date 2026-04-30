@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SJRI Coil Stock</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coil Stock">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #f4f1eb; --surface: #fff; --border: #1a1a1a;
+    --red: #c8392b; --green: #2d7a3a; --orange: #d4670a; --muted: #888;
+    --font: 'IBM Plex Sans', sans-serif; --mono: 'IBM Plex Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--border); min-height: 100vh; }
+
+  header {
+    background: var(--border); color: white; padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 3px solid var(--red);
+  }
+  header h1 { font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: .05em; }
+
+  .tabs { display: flex; background: #eee8dc; border-bottom: 2px solid var(--border); padding: 0 16px; }
+  .tab-btn {
+    padding: 10px 16px; font-family: var(--mono); font-size: 11px; font-weight: 600;
+    border: none; background: none; cursor: pointer; color: var(--muted);
+    border-bottom: 3px solid transparent; margin-bottom: -2px; letter-spacing: .05em;
+  }
+  .tab-btn.active { color: var(--border); border-bottom-color: var(--red); }
+
+  .page { display: none; padding: 18px 20px; }
+  .page.active { display: block; }
+
+  .card { background: var(--surface); border: 2px solid var(--border); padding: 18px; margin-bottom: 18px; }
+  .card h2 {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid #e0d8cc;
+  }
+
+  .field { margin-bottom: 12px; }
+  label { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+
+  select, input[type="number"], input[type="text"] {
+    font-family: var(--font); font-size: 14px; font-weight: 500;
+    border: 2px solid #ccc; padding: 9px 12px; outline: none;
+    background: white; width: 100%; transition: border .15s;
+  }
+  select:focus, input:focus { border-color: var(--border); }
+  select:disabled { background: #f5f5f5; color: #aaa; }
+
+  .btn {
+    font-family: var(--mono); font-size: 13px; font-weight: 600;
+    padding: 11px 20px; border: 2px solid var(--border);
+    background: var(--border); color: white; cursor: pointer;
+    letter-spacing: .05em; transition: all .15s; width: 100%;
+  }
+  .btn:hover { background: #333; }
+  .btn.green { background: var(--green); border-color: var(--green); }
+  .btn.green:hover { background: #235f2d; }
+  .btn.orange { background: var(--orange); border-color: var(--orange); }
+  .btn.orange:hover { background: #b8560a; }
+  .btn.outline { background: white; color: var(--border); width: auto; padding: 8px 16px; font-size: 12px; }
+  .btn.outline:hover { background: #f0ece4; }
+  .btn.sm-red { background: var(--red); border-color: var(--red); width:auto; padding:5px 10px; font-size:11px; }
+  .btn.sm-red:hover { background: #a02d22; }
+
+  /* ── STOCK TABLE ── */
+  .tbl-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+  .tbl-head h2 { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .filter-row select { width: auto; font-size: 12px; padding: 6px 10px; }
+
+  table { width: 100%; border-collapse: collapse; background: white; border: 2px solid var(--border); font-size: 13px; }
+  table th {
+    background: var(--border); color: white; font-family: var(--mono);
+    font-size: 10px; letter-spacing: .06em; padding: 9px 12px; text-align: left;
+  }
+  table td { padding: 8px 12px; border-bottom: 1px solid #e8e2d8; vertical-align: middle; }
+  table tr:last-child td { border-bottom: none; }
+  table tr:hover td { background: #faf7f2; }
+
+  .brand-tag { display:inline-block; background:#1a1a1a; color:white; padding:2px 8px; font-family:var(--mono); font-size:11px; }
+  .size-tag  { display:inline-block; background:#eee8dc; border:1px solid #d0c8b8; padding:2px 7px; font-family:var(--mono); font-size:11px; margin-left:3px; }
+  .qty       { font-family:var(--mono); font-size:15px; font-weight:700; color:var(--green); }
+  .qty.low   { color:var(--orange); }
+  .qty.zero  { color:var(--red); }
+  .ts        { font-size:11px; color:var(--muted); font-family:var(--mono); }
+
+  .empty-row td { text-align:center; padding:36px; color:var(--muted); font-size:13px; }
+
+  /* ── LOG ── */
+  .log-entry {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid #e8e2d8;
+  }
+  .log-entry:last-child { border-bottom: none; }
+  .log-dot {
+    width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; flex-shrink: 0;
+    background: var(--orange);
+  }
+  .log-text { font-size: 13px; line-height: 1.5; }
+  .log-text strong { font-weight: 700; }
+  .log-time { font-size: 11px; color: var(--muted); font-family: var(--mono); display: block; margin-top: 2px; }
+  .log-wrap { max-height: 400px; overflow-y: auto; }
+
+  /* stock preview badge */
+  .stock-badge {
+    background: #eee8dc; border: 1px solid #d0c8b8;
+    padding: 8px 14px; font-family: var(--mono); font-size: 13px;
+    margin-top: 8px; display: none;
+  }
+  .stock-badge span { font-weight: 700; }
+  .stock-badge.show { display: block; }
+
+  /* ── PRINT ── */
+  @media print {
+    header, .tabs, .card, .filter-row, .btn, .sm-red, .tbl-head .btn { display: none !important; }
+    body { background: white; }
+    .page { display: block !important; padding: 0; }
+    #page-stock { display: block !important; }
+    #page-update, #page-production { display: none !important; }
+    .print-title { display: block !important; }
+    table { border: 1.5px solid black; font-size: 11px; }
+    table th { font-size: 10px; padding: 6px 10px; }
+    table td { padding: 6px 10px; }
+    @page { size: A4 portrait; margin: 10mm; }
+  }
+  .print-title {
+    display: none; font-family: var(--mono); font-size: 13px; font-weight: 700;
+    text-align: center; padding: 8px; border: 2px solid black; margin-bottom: 10px;
+  }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    color: white; font-family: var(--mono); font-size: 13px; font-weight: 600;
+    padding: 12px 20px; opacity: 0; transform: translateY(10px);
+    transition: all .3s; pointer-events: none; z-index: 999;
+    background: var(--green);
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { background: var(--red); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width:700px) { .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⬡ SHRI JI RAJ INDUSTRIES — COIL STOCK</h1>
+  <button id="install-btn" onclick="installApp()" style="display:none;font-family:var(--mono);font-size:11px;font-weight:600;padding:7px 14px;background:var(--red);color:white;border:none;cursor:pointer;letter-spacing:.05em;">
+    📲 Install App
+  </button>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active"  onclick="showTab('update',this)">📥 Stock Update</button>
+  <button class="tab-btn"        onclick="showTab('production',this)">🏭 Production</button>
+  <button class="tab-btn"        onclick="showTab('stock',this)">📋 Stock / Print</button>
+</div>
+
+<!-- ══ STOCK UPDATE ════════════════════════════════════════════════════════ -->
+<div id="page-update" class="page active">
+  <div class="card" style="max-width:480px">
+    <h2>Stock Update Karo</h2>
+    <div class="field"><label>Brand</label>
+      <select id="u-brand">
+        <option value="">-- Select --</option>
+        <option>PPGI</option><option>Local Brand</option><option>Apollo</option>
+        <option>Nigata</option><option>TATA</option><option>GPSP</option>
+        <option>Kamdhenu Gold</option><option>Kamdhenu Shreshth</option>
+      </select>
+    </div>
+    <div class="field"><label>Width</label>
+      <select id="u-width">
+        <option value="">-- Select --</option>
+        <option>250mm</option><option>275mm</option><option>300mm</option>
+        <option>115mm</option><option>140mm</option><option>150mm</option><option>160mm</option>
+      </select>
+    </div>
+    <div class="field"><label>Thickness</label>
+      <select id="u-thick">
+        <option value="">-- Select --</option>
+        <option>0.9</option><option>1.0</option><option>1.1</option>
+        <option>1.2</option><option>1.4</option><option>1.5</option><option>2.0</option>
+      </select>
+    </div>
+    <div class="field"><label>Quantity (Coils)</label>
+      <input type="number" id="u-qty" min="0" placeholder="e.g. 5">
+    </div>
+    <button class="btn green" onclick="saveStock()">✓ Save Stock</button>
+  </div>
+</div>
+
+<!-- ══ PRODUCTION ══════════════════════════════════════════════════════════ -->
+<div id="page-production" class="page">
+  <div class="two-col">
+
+    <!-- Left: Production entry -->
+    <div class="card">
+      <h2>Maal Uthaao</h2>
+      <div class="field"><label>Available Stock mein se select karo</label>
+        <select id="p-item" onchange="onItemSelect()">
+          <option value="">-- Select Coil --</option>
+        </select>
+      </div>
+      <div class="stock-badge" id="p-badge">
+        Available: <span id="p-avail">0</span> coils
+      </div>
+      <div class="field" style="margin-top:12px"><label>Kitni Coils Uthayi?</label>
+        <input type="number" id="p-qty" min="1" placeholder="e.g. 2">
+      </div>
+      <div class="field"><label>Note (optional)</label>
+        <input type="text" id="p-note" placeholder="e.g. Machine A ke liye">
+      </div>
+      <button class="btn orange" onclick="doProduction()">🏭 Production mein Daalein</button>
+    </div>
+
+    <!-- Right: Log -->
+    <div class="card">
+      <h2>Production Log</h2>
+      <div class="log-wrap" id="prod-log">
+        <p style="color:var(--muted);font-size:13px">Abhi koi log nahi hai.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ STOCK / PRINT ═══════════════════════════════════════════════════════ -->
+<div id="page-stock" class="page">
+  <div class="print-title" id="print-title">SHRI JI RAJ INDUSTRIES — COIL STOCK REPORT</div>
+
+  <div class="tbl-head">
+    <h2>Current Stock</h2>
+    <button class="btn outline" onclick="window.print()">🖨 Print</button>
+  </div>
+
+  <div class="filter-row">
+    <label style="margin:0;line-height:2.2;font-size:11px">Filter:</label>
+    <select id="f-brand" onchange="renderStock()">
+      <option value="">All Brands</option>
+      <option>PPGI</option><option>Local Brand</option><option>Apollo</option>
+      <option>Nigata</option><option>TATA</option><option>GPSP</option>
+      <option>Kamdhenu Gold</option><option>Kamdhenu Shreshth</option>
+    </select>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Brand</th><th>Width</th><th>Thickness</th>
+        <th>Qty (Coils)</th><th>Last Updated</th>
+        <th class="no-print">Action</th>
+      </tr>
+    </thead>
+    <tbody id="stock-body">
+      <tr class="empty-row"><td colspan="6">Koi stock nahi. Update tab mein add karein.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE     = 'sjri_stock_v2';
+const LOG_STORE = 'sjri_prod_log_v1';
+
+// ── Storage helpers ────────────────────────────────────────────────────────
+function loadStock() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || {}; }
+  catch { return {}; }
+}
+function saveStockData(d) { localStorage.setItem(STORE, JSON.stringify(d)); }
+
+function loadLog() {
+  try { return JSON.parse(localStorage.getItem(LOG_STORE)) || []; }
+  catch { return []; }
+}
+function saveLog(l) { localStorage.setItem(LOG_STORE, JSON.stringify(l)); }
+
+function stockKey(brand, width, thick) { return `${brand}||${width}||${thick}`; }
+
+function ts() {
+  return new Date().toLocaleString('en-IN', {
+    day:'2-digit', month:'short', year:'numeric',
+    hour:'2-digit', minute:'2-digit'
+  });
+}
+
+// ── Tabs ───────────────────────────────────────────────────────────────────
+function showTab(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'stock')      renderStock();
+  if (name === 'production') { populateProductionDropdown(); renderLog(); }
+}
+
+// ── STOCK UPDATE ───────────────────────────────────────────────────────────
+function saveStock() {
+  const brand = document.getElementById('u-brand').value;
+  const width = document.getElementById('u-width').value;
+  const thick = document.getElementById('u-thick').value;
+  const qty   = document.getElementById('u-qty').value;
+  if (!brand || !width || !thick) { toast('Brand, Width, Thickness select karein!', true); return; }
+  if (qty === '' || Number(qty) < 0) { toast('Quantity sahi bharein!', true); return; }
+
+  const d = loadStock();
+  const k = stockKey(brand, width, thick);
+  d[k] = { brand, width, thickness: thick, qty: parseInt(qty), updated: ts() };
+  saveStockData(d);
+  document.getElementById('u-qty').value = '';
+  toast('✓ Stock save ho gaya!');
+}
+
+// ── PRODUCTION ─────────────────────────────────────────────────────────────
+function populateProductionDropdown() {
+  const d = loadStock();
+  const sel = document.getElementById('p-item');
+  const cur = sel.value;
+
+  // Only items with qty > 0
+  const entries = Object.entries(d).filter(([,v]) => v.qty > 0);
+  entries.sort(([,a],[,b]) => a.brand.localeCompare(b.brand));
+
+  sel.innerHTML = '<option value="">-- Select Coil --</option>' +
+    entries.map(([k, v]) =>
+      `<option value="${k}" ${k===cur?'selected':''}>${v.brand} | ${v.width} | ${v.thickness} (${v.qty} coils)</option>`
+    ).join('');
+
+  if (!entries.length) {
+    sel.innerHTML = '<option value="">-- Stock mein koi item nahi --</option>';
+  }
+
+  document.getElementById('p-badge').classList.remove('show');
+  if (cur) onItemSelect();
+}
+
+function onItemSelect() {
+  const key = document.getElementById('p-item').value;
+  const badge = document.getElementById('p-badge');
+  if (!key) { badge.classList.remove('show'); return; }
+  const d = loadStock();
+  const item = d[key];
+  if (!item) { badge.classList.remove('show'); return; }
+  document.getElementById('p-avail').textContent = item.qty;
+  badge.classList.add('show');
+}
+
+function doProduction() {
+  const key  = document.getElementById('p-item').value;
+  const qty  = parseInt(document.getElementById('p-qty').value);
+  const note = document.getElementById('p-note').value.trim();
+
+  if (!key)        { toast('Pehle coil select karein!', true); return; }
+  if (!qty || qty < 1) { toast('Quantity sahi bharein!', true); return; }
+
+  const d = loadStock();
+  const item = d[key];
+  if (!item)           { toast('Item nahi mila!', true); return; }
+  if (qty > item.qty)  { toast(`Sirf ${item.qty} coils available hain!`, true); return; }
+
+  // Deduct
+  item.qty -= qty;
+  item.updated = ts();
+  saveStockData(d);
+
+  // Add to log
+  const log = loadLog();
+  log.unshift({
+    brand: item.brand, width: item.width, thickness: item.thickness,
+    qty, note, time: ts(), remaining: item.qty
+  });
+  saveLog(log);
+
+  // Reset
+  document.getElementById('p-qty').value = '';
+  document.getElementById('p-note').value = '';
+
+  toast(`✓ ${qty} coil(s) production mein gaye! Remaining: ${item.qty}`);
+  populateProductionDropdown();
+  renderLog();
+}
+
+function renderLog() {
+  const log = loadLog();
+  const wrap = document.getElementById('prod-log');
+  if (!log.length) {
+    wrap.innerHTML = '<p style="color:var(--muted);font-size:13px">Abhi koi log nahi hai.</p>';
+    return;
+  }
+  wrap.innerHTML = log.map(l => `
+    <div class="log-entry">
+      <div class="log-dot"></div>
+      <div class="log-text">
+        <strong>${l.qty} coil(s)</strong> uthayi —
+        <span class="brand-tag" style="font-size:10px">${l.brand}</span>
+        <span class="size-tag" style="font-size:10px">${l.width}</span>
+        <span class="size-tag" style="font-size:10px">${l.thickness}</span>
+        ${l.note ? `<br><span style="color:var(--muted);font-size:12px">📝 ${l.note}</span>` : ''}
+        <br><span style="font-size:11px;color:#aaa">Remaining: ${l.remaining} coils</span>
+        <span class="log-time">${l.time}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── STOCK VIEW ─────────────────────────────────────────────────────────────
+function deleteEntry(k) {
+  if (!confirm('Is entry ko delete karein?')) return;
+  const d = loadStock();
+  delete d[k];
+  saveStockData(d);
+  renderStock();
+}
+
+function renderStock() {
+  const filter = document.getElementById('f-brand').value;
+  const d = loadStock();
+  let entries = Object.entries(d);
+  if (filter) entries = entries.filter(([,v]) => v.brand === filter);
+  entries.sort(([,a],[,b]) => a.brand.localeCompare(b.brand) || a.width.localeCompare(b.width) || parseFloat(a.thickness)-parseFloat(b.thickness));
+
+  const tbody = document.getElementById('stock-body');
+  if (!entries.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Koi stock nahi mila.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = entries.map(([k,v]) => {
+    const cls = v.qty === 0 ? 'zero' : v.qty <= 2 ? 'low' : '';
+    return `<tr>
+      <td><span class="brand-tag">${v.brand}</span></td>
+      <td><span class="size-tag">${v.width}</span></td>
+      <td><span class="size-tag">${v.thickness}</span></td>
+      <td><span class="qty ${cls}">${v.qty}</span></td>
+      <td class="ts">${v.updated}</td>
+      <td class="no-print"><button class="btn sm-red" onclick="deleteEntry('${k.replace(/'/g,"\\'")}')">✕</button></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('print-title').textContent =
+    `SHRI JI RAJ INDUSTRIES — COIL STOCK REPORT — ${new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}`;
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function toast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+renderStock();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => console.log('SW registered'))
+        .catch(e => console.log('SW error', e));
+    });
+  }
+
+  // PWA Install prompt
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('install-btn').style.display = 'block';
+  });
+
+  function installApp() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      document.getElementById('install-btn').style.display = 'none';
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('install-btn').style.display = 'none';
+  });
+</script>
+</body>
+</html>
